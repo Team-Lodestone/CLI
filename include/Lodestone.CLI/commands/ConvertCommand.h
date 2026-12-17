@@ -22,9 +22,6 @@ namespace LodestoneCLI::Commands {
 
         std::string m_fromVersion;
         std::string m_toVersion;
-
-        // Optional parameters
-        bool m_verbose = false;
     };
 }
 

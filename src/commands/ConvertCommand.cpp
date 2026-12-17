@@ -7,10 +7,10 @@
 #include "Lodestone.Core/Lodestone.h"
 
 #include <iostream>
+#include <ranges>
 
 #include "Lodestone.CLI/commands/CommandBuilder.h"
 #include "Lodestone.CLI/utils/IdentifierUtils.h"
-#include "Lodestone.CLI/world/SaveFormat.h"
 #include "Lodestone.Conversion/io/options/fs/FilesystemPathOptions.h"
 #include "Lodestone.Conversion/registry/Registries.h"
 #include "Lodestone.Level/world/World.h"
@@ -70,12 +70,10 @@ std::shared_ptr<LodestoneCLI::Commands::CommandBuilder> LodestoneCLI::Commands::
 void LodestoneCLI::Commands::ConvertCommand::execute() {
     const auto lodestone = lodestone::core::Lodestone::getInstance();
 
-    if (this->m_verbose) {
-        LOG_INFO("Input:       " + input_path.string());
-        LOG_INFO("Output:      " + output_path.string());
-        LOG_INFO("From:        " + m_fromVersion);
-        LOG_INFO("To:          " + m_toVersion);
-    }
+    LOG_INFO("Input:       " + input_path.string());
+    LOG_INFO("Output:      " + output_path.string());
+    LOG_INFO("From:        " + m_fromVersion);
+    LOG_INFO("To:          " + m_toVersion);
 
     //region Validate to/from versions
     const auto versionRegistry = lodestone->getVersionRegistry();
@@ -83,9 +81,9 @@ void LodestoneCLI::Commands::ConvertCommand::execute() {
     std::ranges::replace(m_fromVersion, '.', '_');
     std::ranges::replace(m_toVersion, '.', '_');
 
-    for (auto &version: versionRegistry.getVersions("java")) {
-        LOG_INFO("Registered: java:" + version);
-    }
+    // for (auto &version: versionRegistry.getVersions("java")) {
+    //     LOG_INFO("Registered: java:" + version);
+    // }
     const auto separator = m_fromVersion.find(':');
 
     if (separator == std::string::npos) {
@@ -111,87 +109,122 @@ void LodestoneCLI::Commands::ConvertCommand::execute() {
     //endregion
 
     //region Read world
-    const auto *fromSaveFormat = World::getSaveFormat(m_fromVersion);
+    const auto &registry = lodestone::conversion::registry::IODelegateRegistry::getInstance();
+    const auto fromEdition = m_fromVersion.substr(0, m_fromVersion.find(':'));
+    const std::string delegatePath = "minecraft/" + fromEdition + "/io";
 
-    if (!fromSaveFormat) {
-        throw std::runtime_error("Unsupported save format");
+    const lodestone::common::registry::Identifier worldIo{
+        "lodestone",
+        delegatePath.c_str()
+    };
+    const auto delegate = registry.get(worldIo);
+
+    const auto fromVersion = versionRegistry.getVersionId(from_edition, from_versionName);
+    if (!fromVersion) {
+        LOG_ERROR("Could not resolve input version ID");
+        return;
+    }
+
+    if (!delegate) {
+        LOG_ERROR("No World IO delegate registered for edition: " + fromEdition);
+        return;
     }
 
     std::unique_ptr<lodestone::level::world::World> fromWorld;
-    if (fromSaveFormat->type == World::SaveType::Level) {
-        LOG_ERROR("Levels are unsupported at this time!");
+    if (auto fromSaveType = delegate->getSaveType(fromVersion.value());
+        fromSaveType == lodestone::conversion::io::interfaces::SaveType::Level) {
+        auto level = delegate->readLevel(
+            lodestone::conversion::io::options::fs::FilesystemPathOptions{
+                input_path
+            },
+            lodestone::conversion::io::options::versioned::VersionedOptions{
+                fromVersion.value()
+            }
+        );
+        if (level == nullptr) {
+            throw std::runtime_error("Could not read level!");
+        }
+
+        fromWorld = std::make_unique<lodestone::level::world::World>();
+
+        // TODO: Customize dimension IDs
+        fromWorld->addLevel(lodestone::level::world::World::Dimension::OVERWORLD, std::move(level));
     } else {
-        const auto edition = m_fromVersion.substr(0, m_fromVersion.find(':'));
-        const auto &registry = lodestone::conversion::registry::IODelegateRegistry::getInstance();
-        const std::string delegatePath = "minecraft/" + edition + "/io";
-
-        const lodestone::common::registry::Identifier worldIo{
-            "lodestone",
-            delegatePath.c_str()
-        };
-        const auto delegate = registry.get(worldIo);
-        const auto version = versionRegistry.getVersionId(from_edition, from_versionName);
-        if (!version) {
-            LOG_ERROR("Could not resolve input version ID");
-            return;
-        }
-
-        if (!delegate) {
-            LOG_ERROR("No IO delegate registered for edition: " + edition);
-            return;
-        }
-
         fromWorld = delegate->readWorld(
             lodestone::conversion::io::options::fs::FilesystemPathOptions{
                 input_path
             },
             lodestone::conversion::io::options::versioned::VersionedOptions{
-                version.value()
+                fromVersion.value()
             }
         );
     }
     //endregion
     if (fromWorld) {
-        LOG_INFO("Successfully read world!");
+        LOG_INFO("Successfully read level/world!");
     }
 
     //region Write world
-    const auto *toSaveFormat = World::getSaveFormat(m_toVersion);
+    const auto toEdition = m_toVersion.substr(0, m_toVersion.find(':'));
+    const std::string toDelegatePath = "minecraft/" + toEdition + "/io";
 
-    if (!toSaveFormat) {
-        throw std::runtime_error("Unsupported save format");
+    const lodestone::common::registry::Identifier toWorldIo{
+        "lodestone",
+        toDelegatePath.c_str()
+    };
+    const auto toDelegate = registry.get(toWorldIo);
+    const auto toVersion = versionRegistry.getVersionId(to_edition, to_versionName);
+    if (!toVersion) {
+        LOG_ERROR("Could not resolve input version ID");
+        return;
     }
 
-    if (toSaveFormat->type == World::SaveType::Level) {
-        LOG_ERROR("Levels are unsupported at this time!");
+    if (!toDelegate) {
+        LOG_ERROR("No IO delegate registered for edition: " + toEdition);
+        return;
+    }
+
+    if (auto toSaveFormat = delegate->getSaveType(toVersion.value());
+        toSaveFormat == lodestone::conversion::io::interfaces::SaveType::Level) {
+        const auto &levels = fromWorld->getLevels();
+        const bool singleLevel = levels.size() == 1;
+
+        for (const auto &[dim, level]: levels) {
+            if (!level)
+                continue;
+
+            // Write single level to output path directly
+            // If multiple dimensions, dimensions are placed into output path / dimension ID
+            // Only applies for worlds being converted to formats which are level only
+            auto outputFile = singleLevel
+                                             ? output_path
+                                             : output_path / dim.toString();
+
+            if (outputFile.extension() != ".dat")
+                outputFile.replace_extension(".dat");
+
+            if (const auto parent = outputFile.parent_path(); !parent.empty())
+                std::filesystem::create_directories(parent);
+
+            // TODO: Add options
+            toDelegate->writeLevel(
+                lodestone::conversion::io::options::fs::FilesystemPathOptions{
+                    outputFile
+                },
+                lodestone::conversion::io::options::versioned::VersionedOptions{
+                    static_cast<int>(toVersion.value())
+                },
+                level
+            );
+        }
     } else {
-        const auto edition = m_toVersion.substr(0, m_toVersion.find(':'));
-        const auto &registry = lodestone::conversion::registry::IODelegateRegistry::getInstance();
-        const std::string delegatePath = "minecraft/" + edition + "/io";
-
-        const lodestone::common::registry::Identifier worldIo{
-            "lodestone",
-            delegatePath.c_str()
-        };
-        const auto delegate = registry.get(worldIo);
-        const auto version = versionRegistry.getVersionId(to_edition, to_versionName);
-        if (!version) {
-            LOG_ERROR("Could not resolve input version ID");
-            return;
-        }
-
-        if (!delegate) {
-            LOG_ERROR("No IO delegate registered for edition: " + edition);
-            return;
-        }
-
         // TODO: Add options
-        delegate->writeWorld(lodestone::conversion::io::options::fs::FilesystemPathOptions{
-                                 output_path
-                             },
-                             lodestone::conversion::io::options::versioned::VersionedOptions{
-                                 static_cast<int>(version.value())
-                             }, fromWorld);
+        toDelegate->writeWorld(lodestone::conversion::io::options::fs::FilesystemPathOptions{
+                                   output_path
+                               },
+                               lodestone::conversion::io::options::versioned::VersionedOptions{
+                                   static_cast<int>(toVersion.value())
+                               }, fromWorld);
 
         LOG_INFO("Successfully wrote world!");
     }
