@@ -76,8 +76,8 @@ void LodestoneCLI::Commands::CommandBuilder::build(CLI::App *app) {
     }
 
     command->callback([this] {
-        if (m_callback) {
-            m_callback();
+        if (this->m_callback) {
+            this->m_callback();
         }
     });
 }
