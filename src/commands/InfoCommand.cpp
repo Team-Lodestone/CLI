@@ -1,6 +1,13 @@
-//
-// Created by zero on 11/19/26.
-//
+/** @file InfoCommand.cpp
+*
+ * @author Zero_DSRS_VX
+ * @date 11/19/26
+ *
+ * @device PC
+ *
+ * @copyright Copyright (c) 2026 Team Lodestone
+ * @license This project is licensed under the LGPL 3.0 license, see the LICENSE file for details.
+ */
 
 #include "Lodestone.CLI/commands/InfoCommand.h"
 
@@ -8,7 +15,6 @@
 #include "Lodestone.CLI/utils/WorldUtils.h"
 #include "Lodestone.Common/util/Logging.h"
 #include "Lodestone.Conversion/io/interfaces/IDelegateIO.h"
-#include "Lodestone.Conversion/registry/Registries.h"
 #include "Lodestone.Core/Lodestone.h"
 #include "Lodestone.Level/world/World.h"
 
@@ -46,11 +52,8 @@ std::shared_ptr<LodestoneCLI::Commands::CommandBuilder> LodestoneCLI::Commands::
 }
 
 void LodestoneCLI::Commands::InfoCommand::execute() {
-    const auto lodestone = lodestone::core::Lodestone::getInstance();
-
     LOG_INFO("Input:       " + this->input_path.string());
     LOG_INFO("From:        " + this->m_fromVersion);
-
 
     const auto world = Utils::WorldUtils::readWorld(this->input_path, this->m_fromVersion);
 
