@@ -21,6 +21,9 @@ namespace LodestoneCLI::Commands {
         std::shared_ptr<CommandBuilder> registerCommand() override;
 
         void execute() override;
+
+        void generateHeightMap() const;
+
     private:
         // Required parameters
         std::filesystem::path input_path;

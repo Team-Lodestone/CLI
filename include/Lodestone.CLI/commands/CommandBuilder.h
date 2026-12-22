@@ -30,7 +30,11 @@ namespace LodestoneCLI::Commands {
 
         CommandBuilder &setCommandDescription(const std::string &commandDescription);
 
+        CommandBuilder& setFallthrough(bool fallthrough);
+
         CommandBuilder &addOption(const OptionBuilder &option);
+
+        LodestoneCLI::Commands::CommandBuilder &addSubcommand(const CommandBuilder &subcommand);
 
         CommandBuilder &setCallback(std::function<void()> callback) {
             this->m_callback = std::move(callback);
@@ -55,7 +59,10 @@ namespace LodestoneCLI::Commands {
         std::string m_commandName;
         std::string m_commandDescription;
 
+        bool m_fallthrough = false;
+
         std::vector<OptionBuilder> m_options;
+        std::vector<CommandBuilder> m_subcommands;
 
         std::function<void()> m_callback;
     };

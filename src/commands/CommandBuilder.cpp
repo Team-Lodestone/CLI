@@ -28,8 +28,19 @@ LodestoneCLI::Commands::CommandBuilder &LodestoneCLI::Commands::CommandBuilder::
     return *this;
 }
 
+LodestoneCLI::Commands::CommandBuilder &LodestoneCLI::Commands::CommandBuilder::setFallthrough(const bool fallthrough) {
+    this->m_fallthrough = fallthrough;
+    return *this;
+}
+
 LodestoneCLI::Commands::CommandBuilder &LodestoneCLI::Commands::CommandBuilder::addOption(const OptionBuilder &option) {
     this->m_options.push_back(option);
+    return *this;
+}
+
+LodestoneCLI::Commands::CommandBuilder &LodestoneCLI::Commands::CommandBuilder::addSubcommand(
+    const CommandBuilder &subcommand) {
+    this->m_subcommands.push_back(subcommand);
     return *this;
 }
 
@@ -48,7 +59,12 @@ std::string LodestoneCLI::Commands::CommandBuilder::getCommandDescription() {
 
 void LodestoneCLI::Commands::CommandBuilder::build(CLI::App *app) {
     auto *command =
-            app->add_subcommand(this->getCommandName(), this->getCommandDescription());
+            app->add_subcommand(this->getCommandName(), this->getCommandDescription())->
+            fallthrough(this->m_fallthrough)->positionals_at_end(true);
+
+    for (CommandBuilder &subcommand: this->m_subcommands) {
+        subcommand.build(app);
+    }
 
     for (const OptionBuilder &option: this->m_options) {
         std::vector<std::string> aliases = option.getAliases();

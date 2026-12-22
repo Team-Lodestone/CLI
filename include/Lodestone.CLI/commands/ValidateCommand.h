@@ -21,6 +21,11 @@ namespace LodestoneCLI::Commands {
         std::shared_ptr<CommandBuilder> registerCommand() override;
 
         void execute() override;
+    private:
+        // Required parameters
+        std::filesystem::path input_path;
+
+        std::string m_fromVersion;
     };
 }
 
