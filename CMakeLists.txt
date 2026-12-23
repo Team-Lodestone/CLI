@@ -28,6 +28,16 @@ endif ()
 
 add_executable(Lodestone.CLI ${FILES})
 
+if (NOT BUILD_SHARED_LIBS)
+    target_link_libraries(Lodestone.CLI PRIVATE
+            Lodestone.Minecraft.Java
+    )
+
+    target_link_libraries(Lodestone.CLI PRIVATE
+            Lodestone.Minecraft.Console
+    )
+endif ()
+
 target_include_directories(Lodestone.CLI
         PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
