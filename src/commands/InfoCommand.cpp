@@ -66,13 +66,13 @@ void LodestoneCLI::Commands::InfoCommand::execute() {
         const auto bounds = lvl->getBlockBounds();
         const auto spawnPos = lvl->getSpawnPos();
 
-        LOG_INFO("Dimension ID: " + id.getString());
-        LOG_INFO("Dimension creation time: " + Utils::TimeUtils::formatToLocalTime(lvl->getCreationTime()));
-        LOG_INFO("Spawn [X, Y, Z]: " + spawnPos.toString());
+        LOG_INFO("\tDimension ID: " + id.getString());
+        LOG_INFO("\tDimension creation time: " + Utils::TimeUtils::formatToLocalTime(lvl->getCreationTime()));
+        LOG_INFO(std::format("\tSpawn XYZ: {}, {}, {}", spawnPos.x, spawnPos.y, spawnPos.z));
 
-        LOG_INFO("Dimension bounds: ");
-        LOG_INFO("\tMinimum: " + bounds.min.toString());
-        LOG_INFO("\tMaximum: " + bounds.max.toString());
+        LOG_INFO("\tDimension bounds: ");
+        LOG_INFO(std::format("\t\tMinimum: {}, {}. {}", bounds.min.x, bounds.min.y, bounds.min.z));
+        LOG_INFO(std::format("\t\tMaximum: {}, {}, {}", bounds.max.x, bounds.max.y, bounds.max.z));
     }
 
     //endregion

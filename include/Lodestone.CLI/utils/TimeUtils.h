@@ -25,12 +25,32 @@ namespace LodestoneCLI::Utils {
          * @param ms uint64_t date/time (in milliseconds)
          * @return Human-readable date/time formatted as a string
          */
+
         static std::string formatToLocalTime(const std::uint64_t ms) {
-            const auto tp = std::chrono::sys_time{
+            const auto tp = std::chrono::system_clock::time_point{
                 std::chrono::milliseconds{ms}
             };
-            auto local_tp = std::chrono::zoned_time{std::chrono::current_zone(), tp};
-            return std::format("{:%Y-%m-%d %H:%M:%S}", local_tp);
+
+            const std::time_t time = std::chrono::system_clock::to_time_t(tp);
+
+            std::tm local_tm{};
+
+#ifdef _WIN32
+            localtime_s(&local_tm, &time);
+#else
+            localtime_r(&time, &local_tm);
+#endif
+
+            char buffer[32]{};
+
+            std::strftime(
+                buffer,
+                sizeof(buffer),
+                "%Y-%m-%d %H:%M:%S",
+                &local_tm
+            );
+
+            return buffer;
         }
     };
 }

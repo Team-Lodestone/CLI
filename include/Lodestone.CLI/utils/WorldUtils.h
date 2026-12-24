@@ -21,8 +21,8 @@
 namespace LodestoneCLI::Utils {
     class WorldUtils {
     public:
-        static std::unique_ptr<lodestone::level::world::World> readWorld(
-            const std::filesystem::path &input_path, std::string_view from_version) {
+        static const lodestone::conversion::io::interfaces::IDelegateIO *
+        getWorldDelegate(const std::string_view from_version) {
             const auto lodestone = lodestone::core::Lodestone::getInstance();
 
             //region Validate to/from versions
@@ -56,7 +56,30 @@ namespace LodestoneCLI::Utils {
                 delegatePath.c_str()
             };
             const auto delegate = registry.get(worldIo);
+            return delegate;
+        }
 
+        static std::unique_ptr<lodestone::level::world::World> readWorld(
+            const std::filesystem::path &input_path, std::string_view from_version) {
+            const auto lodestone = lodestone::core::Lodestone::getInstance();
+
+            const auto delegate = getWorldDelegate(from_version);
+
+            std::string from(from_version);
+            std::ranges::replace(from, '.', '_');
+
+            const auto separator = from.find(':');
+
+            if (separator == std::string::npos) {
+                LOG_ERROR("Invalid version format");
+                return nullptr;
+            }
+
+            const auto versionEdition = from.substr(0, separator);
+            const auto versionName = from.substr(separator + 1);
+            const auto edition = from.substr(0, from.find(':'));
+
+            const auto versionRegistry = lodestone->getVersionRegistry();
             const auto fromVersionId = versionRegistry.getVersionId(versionEdition, versionName);
             if (!fromVersionId) {
                 LOG_ERROR("Could not resolve input version ID");
@@ -86,9 +109,9 @@ namespace LodestoneCLI::Utils {
                 world = std::make_unique<lodestone::level::world::World>();
 
                 // TODO: Customize dimension IDs
-                world->addLevel(lodestone::level::world::World::Dimension::OVERWORLD, std::move(level));
+                world->addLevel(lodestone::level::world::World::Dimension::OVERWORLD, std::move(level).value());
             } else {
-                world = delegate->readWorld(
+                auto result = delegate->readWorld(
                     lodestone::conversion::io::options::fs::FilesystemPathOptions{
                         input_path
                     },
@@ -96,6 +119,11 @@ namespace LodestoneCLI::Utils {
                         fromVersionId.value()
                     }
                 );
+                if (!result) {
+                    LOG_ERROR("Failed to read world!");
+                } else {
+                    world = std::move(result.value());
+                }
             }
             if (world) {
                 LOG_INFO("Successfully read level(s)/world!");
@@ -120,14 +148,8 @@ namespace LodestoneCLI::Utils {
             }
 
             const auto edition = version.substr(0, version.find(':'));
-            const std::string delegatePath = "minecraft/" + edition + "/io";
 
-            const lodestone::common::registry::Identifier worldIo{
-                "lodestone",
-                delegatePath.c_str()
-            };
-            const auto &registry = lodestone::conversion::registry::IODelegateRegistry::getInstance();
-            const auto delegate = registry.get(worldIo);
+            const auto delegate = getWorldDelegate(to_version);
             const auto toVersion = versionRegistry.getVersionId(versionEdition, versionName);
             if (!toVersion) {
                 LOG_ERROR("Could not resolve output version ID");
@@ -162,7 +184,7 @@ namespace LodestoneCLI::Utils {
                         std::filesystem::create_directories(parent);
 
                     // TODO: Add options
-                    delegate->writeLevel(
+                    auto result = delegate->writeLevel(
                         lodestone::conversion::io::options::fs::FilesystemPathOptions{
                             outputFile
                         },
@@ -171,15 +193,21 @@ namespace LodestoneCLI::Utils {
                         },
                         level
                     );
+                    if (!result) {
+                        LOG_ERROR("Failed to write level!");
+                    }
                 }
             } else {
                 // TODO: Add options
-                delegate->writeWorld(lodestone::conversion::io::options::fs::FilesystemPathOptions{
-                                         output_path
-                                     },
-                                     lodestone::conversion::io::options::versioned::VersionedOptions{
-                                         static_cast<int>(toVersion.value())
-                                     }, world);
+                auto result = delegate->writeWorld(lodestone::conversion::io::options::fs::FilesystemPathOptions{
+                                                       output_path
+                                                   },
+                                                   lodestone::conversion::io::options::versioned::VersionedOptions{
+                                                       static_cast<int>(toVersion.value())
+                                                   }, world);
+                if (!result) {
+                    LOG_ERROR("Failed to write level!");
+                }
 
                 LOG_INFO("Successfully wrote level(s)/world!");
             }
