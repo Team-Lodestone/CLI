@@ -48,7 +48,7 @@ target_link_libraries(Lodestone.CLI PUBLIC
         Lodestone.Common
         Lodestone.Core
         Lodestone.Conversion
-        Lodestone.Viewer
+        Lodestone.Visualizer
         nbt++
         nlohmann_json
         bio-cpp20

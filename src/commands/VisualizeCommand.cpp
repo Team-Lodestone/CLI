@@ -14,7 +14,7 @@
 #include "BinaryIO/stream/BinaryOutputStream.h"
 #include "Lodestone.CLI/utils/WorldUtils.h"
 #include "Lodestone.Common/util/Logging.h"
-#include "Lodestone.Viewer/Visualizer.h"
+#include "Lodestone.Visualizer/Visualizer.h"
 
 std::shared_ptr<LodestoneCLI::Commands::CommandBuilder> LodestoneCLI::Commands::VisualizeCommand::registerCommand() {
     const auto inputOption = OptionBuilder::create()
@@ -76,7 +76,7 @@ void LodestoneCLI::Commands::VisualizeCommand::execute() {
     LOG_INFO("From:        " + this->m_fromVersion);
 
     const auto fromWorld = Utils::WorldUtils::readWorld(this->input_path, this->m_fromVersion);
-    lodestone::viewer::Visualizer::createMap(this->output_path, fromWorld.get());
+    lodestone::visualizer::Visualizer::createMap(this->output_path, fromWorld.get());
 }
 
 void LodestoneCLI::Commands::VisualizeCommand::generateHeightMap() const {
@@ -104,7 +104,7 @@ void LodestoneCLI::Commands::VisualizeCommand::generateHeightMap() const {
         if (const auto parent = outputFile.parent_path(); !parent.empty())
             std::filesystem::create_directories(parent);
 
-        const auto heightmap = lodestone::viewer::Visualizer::getHeightmap(lvl.get());
+        const auto heightmap = lodestone::visualizer::Visualizer::getHeightmap(lvl.get());
 
         auto [min, max] = lvl->getBlockBounds();
 
