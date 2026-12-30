@@ -46,9 +46,9 @@ std::shared_ptr<LodestoneCLI::Commands::CommandBuilder> LodestoneCLI::Commands::
 }
 
 void LodestoneCLI::Commands::ValidateCommand::execute() {
-    LOG_INFO("Input:       " + this->input_path.string());
-    LOG_INFO("From:        " + this->m_fromVersion);
+    LODESTONE_INFO("Input:       " + this->input_path.string());
+    LODESTONE_INFO("From:        " + this->m_fromVersion);
 
     const auto fromWorld = Utils::WorldUtils::readWorld(this->input_path, this->m_fromVersion);
-    LOG_INFO("TODO: Not implemented yet!");
+    LODESTONE_INFO("TODO: Not implemented yet!");
 }

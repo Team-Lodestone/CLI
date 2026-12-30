@@ -19,9 +19,11 @@
 #include "Lodestone.Level/world/World.h"
 
 namespace LodestoneCLI::Utils {
+    template <typename T>
+    requires std::three_way_comparable<std::remove_cvref_t<T>>
     class WorldUtils {
     public:
-        static const lodestone::conversion::io::interfaces::IDelegateIO *
+        static const lodestone::conversion::io::interfaces::IDelegateIO<T> *
         getWorldDelegate(const std::string_view from_version) {
             const auto lodestone = lodestone::core::Lodestone::getInstance();
 
@@ -34,7 +36,7 @@ namespace LodestoneCLI::Utils {
             const auto separator = from.find(':');
 
             if (separator == std::string::npos) {
-                LOG_ERROR("Invalid version format");
+                LODESTONE_ERROR("Invalid version format");
                 return nullptr;
             }
 
@@ -42,7 +44,7 @@ namespace LodestoneCLI::Utils {
             const auto versionName = from.substr(separator + 1);
 
             if (!versionRegistry.isValid(versionEdition, versionName)) {
-                LOG_ERROR(from + " is not a valid version!");
+                LODESTONE_ERROR(from + " is not a valid version!");
                 return nullptr;
             }
             //endregion
@@ -71,7 +73,7 @@ namespace LodestoneCLI::Utils {
             const auto separator = from.find(':');
 
             if (separator == std::string::npos) {
-                LOG_ERROR("Invalid version format");
+                LODESTONE_ERROR("Invalid version format");
                 return nullptr;
             }
 
@@ -82,12 +84,12 @@ namespace LodestoneCLI::Utils {
             const auto versionRegistry = lodestone->getVersionRegistry();
             const auto fromVersionId = versionRegistry.getVersionId(versionEdition, versionName);
             if (!fromVersionId) {
-                LOG_ERROR("Could not resolve input version ID");
+                LODESTONE_ERROR("Could not resolve input version ID");
                 return nullptr;
             }
 
             if (!delegate) {
-                LOG_ERROR("No World IO delegate registered for edition: " + edition);
+                LODESTONE_ERROR("No World IO delegate registered for edition: " + edition);
                 return nullptr;
             }
 
@@ -109,7 +111,7 @@ namespace LodestoneCLI::Utils {
                 world = std::make_unique<lodestone::level::world::World>();
 
                 // TODO: Customize dimension IDs
-                world->addLevel(lodestone::level::world::World::Dimension::OVERWORLD, std::move(level).value());
+                world->addLevel(lodestone::level::world::World::LevelIdentifiers::PRIMARY, std::move(level).value());
             } else {
                 auto result = delegate->readWorld(
                     lodestone::conversion::io::options::fs::FilesystemPathOptions{
@@ -120,13 +122,13 @@ namespace LodestoneCLI::Utils {
                     }
                 );
                 if (!result) {
-                    LOG_ERROR("Failed to read world!");
+                    LODESTONE_ERROR("Failed to read world!");
                 } else {
                     world = std::move(result.value());
                 }
             }
             if (world) {
-                LOG_INFO("Successfully read level(s)/world!");
+                LODESTONE_INFO("Successfully read level(s)/world!");
             }
             return world;
         }
@@ -143,7 +145,7 @@ namespace LodestoneCLI::Utils {
             const auto versionName = version.substr(separator + 1);
 
             if (!versionRegistry.isValid(versionEdition, versionName)) {
-                LOG_ERROR(version + " is not a valid version!");
+                LODESTONE_ERROR(version + " is not a valid version!");
                 return;
             }
 
@@ -152,12 +154,12 @@ namespace LodestoneCLI::Utils {
             const auto delegate = getWorldDelegate(to_version);
             const auto toVersion = versionRegistry.getVersionId(versionEdition, versionName);
             if (!toVersion) {
-                LOG_ERROR("Could not resolve output version ID");
+                LODESTONE_ERROR("Could not resolve output version ID");
                 return;
             }
 
             if (!delegate) {
-                LOG_ERROR("No IO delegate registered for edition: " + edition);
+                LODESTONE_ERROR("No IO delegate registered for edition: " + edition);
                 return;
             }
 
@@ -194,7 +196,7 @@ namespace LodestoneCLI::Utils {
                         level
                     );
                     if (!result) {
-                        LOG_ERROR("Failed to write level!");
+                        LODESTONE_ERROR("Failed to write level!");
                     }
                 }
             } else {
@@ -206,10 +208,10 @@ namespace LodestoneCLI::Utils {
                                                        static_cast<int>(toVersion.value())
                                                    }, world);
                 if (!result) {
-                    LOG_ERROR("Failed to write level!");
+                    LODESTONE_ERROR("Failed to write level!");
                 }
 
-                LOG_INFO("Successfully wrote level(s)/world!");
+                LODESTONE_INFO("Successfully wrote level(s)/world!");
             }
         }
     };

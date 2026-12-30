@@ -71,18 +71,18 @@ std::shared_ptr<LodestoneCLI::Commands::CommandBuilder> LodestoneCLI::Commands::
 }
 
 void LodestoneCLI::Commands::VisualizeCommand::execute() {
-    LOG_INFO("Input:       " + this->input_path.string());
-    LOG_INFO("Output:      " + this->output_path.string());
-    LOG_INFO("From:        " + this->m_fromVersion);
+    LODESTONE_INFO("Input:       " + this->input_path.string());
+    LODESTONE_INFO("Output:      " + this->output_path.string());
+    LODESTONE_INFO("From:        " + this->m_fromVersion);
 
     const auto fromWorld = Utils::WorldUtils::readWorld(this->input_path, this->m_fromVersion);
     lodestone::visualizer::Visualizer::createMap(this->output_path, fromWorld.get());
 }
 
 void LodestoneCLI::Commands::VisualizeCommand::generateHeightMap() const {
-    LOG_INFO("Input:       " + this->input_path.string());
-    LOG_INFO("Output:      " + this->output_path.string());
-    LOG_INFO("From:        " + this->m_fromVersion);
+    LODESTONE_INFO("Input:       " + this->input_path.string());
+    LODESTONE_INFO("Output:      " + this->output_path.string());
+    LODESTONE_INFO("From:        " + this->m_fromVersion);
 
     const auto world = Utils::WorldUtils::readWorld(this->input_path, this->m_fromVersion);
     const auto &levels = world->getLevels();
@@ -110,13 +110,13 @@ void LodestoneCLI::Commands::VisualizeCommand::generateHeightMap() const {
 
         const int width = max.x - min.x + 1;
         const int length = max.z - min.z + 1;
-        LOG_INFO("World width: " + std::to_string(width));
-        LOG_INFO("World length: " + std::to_string(length));
+        LODESTONE_INFO("World width: " + std::to_string(width));
+        LODESTONE_INFO("World length: " + std::to_string(length));
 
         std::ofstream strm(outputFile, std::ios::binary);
         bio::stream::BinaryOutputStream bos(strm);
         bos.writeBytes(reinterpret_cast<const uint8_t*>(heightmap), width * length * sizeof(int16_t));
-        LOG_INFO("Wrote heightmap to file: " + outputFile.string());
+        LODESTONE_INFO("Wrote heightmap to file: " + outputFile.string());
         strm.close();
     }
 }

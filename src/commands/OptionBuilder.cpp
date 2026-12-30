@@ -75,13 +75,13 @@ bool LodestoneCLI::Commands::OptionBuilder::isRequired() const {
 
 LodestoneCLI::Commands::OptionBuilder &LodestoneCLI::Commands::OptionBuilder::build() {
     if (this->m_optionName.empty()) {
-        LOG_ERROR("Option name is required");
+        LODESTONE_ERROR("Option name is required");
 
         throw std::runtime_error("Option name is required");
     }
 
     if (this->m_optionDescription.empty()) {
-        LOG_WARNING("Option description should not be empty");
+        LODESTONE_ERROR("Option description should not be empty");
     }
     return *this;
 }

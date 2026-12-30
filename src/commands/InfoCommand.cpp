@@ -52,27 +52,27 @@ std::shared_ptr<LodestoneCLI::Commands::CommandBuilder> LodestoneCLI::Commands::
 }
 
 void LodestoneCLI::Commands::InfoCommand::execute() {
-    LOG_INFO("Input:       " + this->input_path.string());
-    LOG_INFO("From:        " + this->m_fromVersion);
+    LODESTONE_INFO("Input:       " + this->input_path.string());
+    LODESTONE_INFO("From:        " + this->m_fromVersion);
 
     const auto world = Utils::WorldUtils::readWorld(this->input_path, this->m_fromVersion);
 
     //region List Level/World Info
-    LOG_INFO("World creation time: " + Utils::TimeUtils::formatToLocalTime(world->getCreationTime()));
+    LODESTONE_INFO("World creation time: " + Utils::TimeUtils::formatToLocalTime(world->getCreationTime()));
 
-    LOG_INFO("Dimensions:");
+    LODESTONE_INFO("Dimensions:");
     // List level/dimension information
     for (const auto &[id, lvl]: world->getLevels()) {
         const auto bounds = lvl->getBlockBounds();
         const auto spawnPos = lvl->getSpawnPos();
 
-        LOG_INFO("\tDimension ID: " + id.getString());
-        LOG_INFO("\tDimension creation time: " + Utils::TimeUtils::formatToLocalTime(lvl->getCreationTime()));
-        LOG_INFO(std::format("\tSpawn XYZ: {}, {}, {}", spawnPos.x, spawnPos.y, spawnPos.z));
+        LODESTONE_INFO("\tDimension ID: " + id.getString());
+        LODESTONE_INFO("\tDimension creation time: " + Utils::TimeUtils::formatToLocalTime(lvl->getCreationTime()));
+        LODESTONE_INFO(std::format("\tSpawn XYZ: {}, {}, {}", spawnPos.x, spawnPos.y, spawnPos.z));
 
-        LOG_INFO("\tDimension bounds: ");
-        LOG_INFO(std::format("\t\tMinimum: {}, {}. {}", bounds.min.x, bounds.min.y, bounds.min.z));
-        LOG_INFO(std::format("\t\tMaximum: {}, {}, {}", bounds.max.x, bounds.max.y, bounds.max.z));
+        LODESTONE_INFO("\tDimension bounds: ");
+        LODESTONE_INFO(std::format("\t\tMinimum: {}, {}. {}", bounds.min.x, bounds.min.y, bounds.min.z));
+        LODESTONE_INFO(std::format("\t\tMaximum: {}, {}, {}", bounds.max.x, bounds.max.y, bounds.max.z));
     }
 
     //endregion
