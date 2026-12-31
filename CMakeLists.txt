@@ -54,4 +54,6 @@ target_link_libraries(Lodestone.CLI PUBLIC
         bio-cpp20
 )
 
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/precompile.cmake)
+
 setupLinter(Lodestone.CLI)

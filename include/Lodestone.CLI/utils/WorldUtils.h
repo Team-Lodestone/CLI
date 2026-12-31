@@ -13,17 +13,14 @@
 #define LODESTONE_WORLDUTILS_H
 
 #include "Lodestone.Conversion/io/options/fs/FilesystemPathOptions.h"
-#include "Lodestone.Conversion/io/options/versioned/VersionedOptions.h"
 #include "Lodestone.Conversion/registry/Registries.h"
 #include "Lodestone.Core/Lodestone.h"
 #include "Lodestone.Level/world/World.h"
 
 namespace LodestoneCLI::Utils {
-    template <typename T>
-    requires std::three_way_comparable<std::remove_cvref_t<T>>
     class WorldUtils {
     public:
-        static const lodestone::conversion::io::interfaces::IDelegateIO<T> *
+        static const lodestone::conversion::io::interfaces::IDelegateIO *
         getWorldDelegate(const std::string_view from_version) {
             const auto lodestone = lodestone::core::Lodestone::getInstance();
 
@@ -43,10 +40,10 @@ namespace LodestoneCLI::Utils {
             const auto versionEdition = from.substr(0, separator);
             const auto versionName = from.substr(separator + 1);
 
-            if (!versionRegistry.isValid(versionEdition, versionName)) {
+            /*if (!versionRegistry.isValid(versionEdition, versionName)) {
                 LODESTONE_ERROR(from + " is not a valid version!");
                 return nullptr;
-            }
+            }*/
             //endregion
 
             const auto &registry = lodestone::conversion::registry::IODelegateRegistry::getInstance();
@@ -68,7 +65,7 @@ namespace LodestoneCLI::Utils {
             const auto delegate = getWorldDelegate(from_version);
 
             std::string from(from_version);
-            std::ranges::replace(from, '.', '_');
+            // std::ranges::replace(from, '.', '_');
 
             const auto separator = from.find(':');
 
@@ -82,11 +79,11 @@ namespace LodestoneCLI::Utils {
             const auto edition = from.substr(0, from.find(':'));
 
             const auto versionRegistry = lodestone->getVersionRegistry();
-            const auto fromVersionId = versionRegistry.getVersionId(versionEdition, versionName);
-            if (!fromVersionId) {
-                LODESTONE_ERROR("Could not resolve input version ID");
-                return nullptr;
-            }
+            // const auto fromVersionId = versionRegistry.getVersionId(versionEdition, versionName);
+            // if (!fromVersionId) {
+            //     LODESTONE_ERROR("Could not resolve input version ID");
+            //     return nullptr;
+            // }
 
             if (!delegate) {
                 LODESTONE_ERROR("No World IO delegate registered for edition: " + edition);
@@ -94,15 +91,13 @@ namespace LodestoneCLI::Utils {
             }
 
             std::unique_ptr<lodestone::level::world::World> world;
-            if (auto fromSaveType = delegate->getSaveType(fromVersionId.value());
+            if (auto fromSaveType = delegate->getSaveType(from_version);
                 fromSaveType == lodestone::conversion::io::interfaces::SaveType::Level) {
                 auto level = delegate->readLevel(
                     lodestone::conversion::io::options::fs::FilesystemPathOptions{
                         input_path
                     },
-                    lodestone::conversion::io::options::versioned::VersionedOptions{
-                        fromVersionId.value()
-                    }
+                    from_version
                 );
                 if (level == nullptr) {
                     throw std::runtime_error("Could not read level!");
@@ -117,9 +112,7 @@ namespace LodestoneCLI::Utils {
                     lodestone::conversion::io::options::fs::FilesystemPathOptions{
                         input_path
                     },
-                    lodestone::conversion::io::options::versioned::VersionedOptions{
-                        fromVersionId.value()
-                    }
+                    from_version
                 );
                 if (!result) {
                     LODESTONE_ERROR("Failed to read world!");
@@ -163,7 +156,7 @@ namespace LodestoneCLI::Utils {
                 return;
             }
 
-            if (auto toSaveFormat = delegate->getSaveType(toVersion.value());
+            if (auto toSaveFormat = delegate->getSaveType(to_version);
                 toSaveFormat == lodestone::conversion::io::interfaces::SaveType::Level) {
                 const auto &levels = world->getLevels();
                 const bool singleLevel = levels.size() == 1;
@@ -190,9 +183,7 @@ namespace LodestoneCLI::Utils {
                         lodestone::conversion::io::options::fs::FilesystemPathOptions{
                             outputFile
                         },
-                        lodestone::conversion::io::options::versioned::VersionedOptions{
-                            static_cast<int>(toVersion.value())
-                        },
+                        to_version,
                         level
                     );
                     if (!result) {
@@ -203,10 +194,7 @@ namespace LodestoneCLI::Utils {
                 // TODO: Add options
                 auto result = delegate->writeWorld(lodestone::conversion::io::options::fs::FilesystemPathOptions{
                                                        output_path
-                                                   },
-                                                   lodestone::conversion::io::options::versioned::VersionedOptions{
-                                                       static_cast<int>(toVersion.value())
-                                                   }, world);
+                                                   }, to_version, world);
                 if (!result) {
                     LODESTONE_ERROR("Failed to write level!");
                 }

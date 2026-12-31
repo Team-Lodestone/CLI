@@ -73,10 +73,10 @@ std::shared_ptr<LodestoneCLI::Commands::CommandBuilder> LodestoneCLI::Commands::
 }
 
 void LodestoneCLI::Commands::ConvertCommand::execute() {
-    LOG_INFO("Input:       " + this->input_path.string());
-    LOG_INFO("Output:      " + this->output_path.string());
-    LOG_INFO("From:        " + this->m_fromVersion);
-    LOG_INFO("To:          " + this->m_toVersion);
+    LODESTONE_INFO("Input:       " + this->input_path.string());
+    LODESTONE_INFO("Output:      " + this->output_path.string());
+    LODESTONE_INFO("From:        " + this->m_fromVersion);
+    LODESTONE_INFO("To:          " + this->m_toVersion);
 
     auto fromWorld = Utils::WorldUtils::readWorld(this->input_path, this->m_fromVersion);
     Utils::WorldUtils::writeWorld(this->output_path, this->m_toVersion, std::move(fromWorld));
