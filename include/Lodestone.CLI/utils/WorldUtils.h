@@ -137,19 +137,19 @@ namespace LodestoneCLI::Utils {
             const auto versionEdition = version.substr(0, separator);
             const auto versionName = version.substr(separator + 1);
 
-            if (!versionRegistry.isValid(versionEdition, versionName)) {
-                LODESTONE_ERROR(version + " is not a valid version!");
-                return;
-            }
+            // if (!versionRegistry.isValid(versionEdition, versionName)) {
+            //     LODESTONE_ERROR(version + " is not a valid version!");
+            //     return;
+            // }
 
             const auto edition = version.substr(0, version.find(':'));
 
             const auto delegate = getWorldDelegate(to_version);
-            const auto toVersion = versionRegistry.getVersionId(versionEdition, versionName);
-            if (!toVersion) {
-                LODESTONE_ERROR("Could not resolve output version ID");
-                return;
-            }
+            // const auto toVersion = versionRegistry.getVersionId(versionEdition, versionName);
+            // if (!toVersion) {
+            //     LODESTONE_ERROR("Could not resolve output version ID");
+            //     return;
+            // }
 
             if (!delegate) {
                 LODESTONE_ERROR("No IO delegate registered for edition: " + edition);
